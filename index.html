@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>AETHER HUD - Cyberpunk Quantum Telemetry & Yubari Sector</title>
+    <style>
+        :root {
+            --primary: #00ffcc;
+            --secondary: #ff0055;
+            --bg: #03070c;
+            --panel-bg: rgba(3, 15, 25, 0.85);
+            --border: #00ffcc55;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg);
+            color: var(--primary);
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0, 20, 35, 0.9);
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+        }
+        .status-online { color: #00ff66; text-shadow: 0 0 8px #00ff66; }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 15px;
+            padding: 15px;
+            flex: 1;
+            height: calc(100vh - 50px);
+        }
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: inset 0 0 15px rgba(0,255,204,0.05);
+        }
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 6px; height: 6px;
+            border-top: 2px solid var(--primary);
+            border-left: 2px solid var(--primary);
+        }
+        .panel::after {
+            content: '';
+            position: absolute;
+            bottom: 0; right: 0; width: 6px; height: 6px;
+            border-bottom: 2px solid var(--primary);
+            border-right: 2px solid var(--primary);
+        }
+        .panel h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            border-bottom: 1px dashed var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: 1px;
+        }
+        .panel h3 span { font-size: 0.75rem; opacity: 0.8; color: #00ff66; }
+        .content-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            font-size: 0.8rem;
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+            border-bottom: 1px dotted rgba(0,255,204,0.15);
+            padding-bottom: 2px;
+        }
+        .row span:last-child { font-weight: bold; color: #fff; }
+        canvas {
+            width: 100%;
+            height: 100px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(0,255,204,0.2);
+            margin-top: 5px;
+        }
+        .map-grid {
+            position: relative;
+            flex: 1;
+            background: radial-gradient(circle, rgba(0,255,204,0.1) 0%, rgba(0,0,0,0.8) 80%);
+            border: 1px solid rgba(0,255,204,0.3);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .radar-sweep {
+            position: absolute;
+            width: 150px; height: 150px;
+            border: 1px dashed rgba(0,255,204,0.4);
+            border-radius: 50%;
+            animation: radarRotate 4s linear infinite;
+        }
+        @keyframes radarRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .target-dot {
+            position: absolute;
+            width: 6px; height: 6px;
+            background: var(--secondary);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>AETHER OS // QUANTUM TELEMETRY HUD v4.9</div>
+        <div class="status-online">СИСТЕМА: ОНЛАЙН</div>
+        <div>МСК: <span id="clock">12:52:00</span></div>
+    </header>
+
+    <div class="grid-container">
+        <!-- Panel 1: Yubari Mining -->
+        <div class="panel">
+            <h3>Горнодобывающая промышленность Юбари <span>[АКТИВНО]</span></h3>
+            <div class="content-body">
+                <div class="row"><span>СЕКТОР</span><span>YUBARI-366</span></div>
+                <div class="row"><span>ИМПУЛЬС ИКЕРИТИ</span><span id="yubariExtract">1,420 т/ч</span></div>
+                <div class="row"><span>ТЕРМОЯДЕРНОЕ ЯДРО</span><span style="color:#00ff66;">98.4% STABLE</span></div>
+                <div class="row"><span>СЕЙСМОАКТИВНОСТЬ</span><span>НИЗКАЯ (0.02G)</span></div>
+                <div class="row"><span>ПЕРСОНАЛ В ШАХТЕ</span><span>14 АВТО-УЗЛОВ</span></div>
+            </div>
+        </div>
+
+        <!-- Panel 2: Audio Spectrum Analyzer -->
+        <div class="panel">
+            <h3>Анализатор аудиоспектра <span>[LIVE]</span></h3>
+            <div class="content-body">
+                <div class="row"><span>ЧАСТОТНЫЙ ДИАПАЗОН</span><span>20Hz - 24kHz</span></div>
+                <div class="row"><span>ПИКОВЫЙ УРОВЕНЬ</span><span id="audioPeak">-12.4 dB</span></div>
+                <canvas id="audioCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Panel 3: Satellite & Orbit Tracking -->
+        <div class="panel">
+            <h3>Спутниковая связь & Орбита <span>[АКТИВНО]</span></h3>
+            <div class="content-body">
+                <div class="row"><span>СЕТКА СПУТНИКОВ</span><span style="color:#00ffcc;">SYNCSAT-V (12/12)</span></div>
+                <div class="row"><span>ШИРОТА / ДОЛГОТА</span><span>55.7512 с.ш., 37.6184 в.д.</span></div>
+                <div class="row"><span>ВЫСОТА ОРБИТЫ</span><span>450.2 КМ</span></div>
+                <div class="row"><span>УРОВЕНЬ СИГНАЛА</span><span>99.8% (DOAN)</span></div>
+            </div>
+        </div>
+
+        <!-- Panel 4: Cartography & Sector Map -->
+        <div class="panel">
+            <h3>Картография и Секторная Разведка <span>[RADAR]</span></h3>
+            <div class="map-grid">
+                <div class="radar-sweep"></div>
+                <div class="target-dot" style="top: 30%; left: 65%;"></div>
+                <div class="target-dot" style="top: 70%; left: 35%;"></div>
+                <div style="position: absolute; bottom: 5px; left: 10px; font-size: 0.7rem; color: rgba(0,255,204,0.7);">
+                    КООРДИНАТЫ СЕКТОРА: 55.75°N, 37.61°E
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel 5: Neural & Quantum Core -->
+        <div class="panel">
+            <h3>AETHER AI & Квантовый Коректив <span>[SECURE]</span></h3>
+            <div class="content-body">
+                <div class="row"><span>НЕЙРОНАЯ НАГРУЗКА</span><span id="neuralLoad">42.1%</span></div>
+                <div class="row"><span>КВАНТОВЫЙ ШИФР</span><span>AES-256-GCM</span></div>
+                <div class="row"><span>ИНТЕГРАЦИЯ УЗЛОВ</span><span>100% ONLINE</span></div>
+                <div class="row"><span>СТАТУС ИИ</span><span style="color:#00ff66;">JARVIS ACTIVE</span></div>
+            </div>
+        </div>
+
+        <!-- Panel 6: Telemetry Stream -->
+        <div class="panel">
+            <h3>Поток телеметрии <span>[LOG]</span></h3>
+            <div class="content-body" style="font-size: 0.72rem; line-height: 1.4; overflow: hidden; opacity: 0.9;" id="logStream">
+                [12:52:00] Yubari mining sector 366 synchronized...<br>
+                [12:52:02] Orbit tracking lock acquired: 55.7512N, 37.6184E...<br>
+                [12:52:05] Audio spectrum analyzer active at 48kHz...<br>
+                [12:52:08] Cartography grid updated successfully.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Clock updater
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toTimeString().split(' ')[0];
+        }, 1000);
+
+        // Audio Spectrum Canvas animation
+        const audioCanvas = document.getElementById('audioCanvas');
+        const actx = audioCanvas.getContext('2d');
+        function drawAudioSpectrum() {
+            audioCanvas.width = audioCanvas.parentElement.clientWidth || 300;
+            audioCanvas.height = 90;
+            actx.clearRect(0, 0, audioCanvas.width, audioCanvas.height);
+            
+            const bars = 32;
+            const barWidth = audioCanvas.width / bars - 2;
+            for (let i = 0; i < bars; i++) {
+                const height = Math.random() * (audioCanvas.height - 10) + 5;
+                actx.fillStyle = i % 2 === 0 ? '#00ffcc' : '#ff0055';
+                actx.fillRect(i * (barWidth + 2), audioCanvas.height - height, barWidth, height);
+            }
+        }
+        setInterval(drawAudioSpectrum, 120);
+        drawAudioSpectrum();
+
+        // Dynamic fluctuations
+        setInterval(() => {
+            const extract = 1400 + Math.floor(Math.random() * 50);
+            document.getElementById('yubariExtract').innerText = extract + ' т/ч';
+            const load = (40 + Math.random() * 5).toFixed(1);
+            document.getElementById('neuralLoad').innerText = load + '%';
+        }, 2000);
+    </script>
+</body>
+</html>

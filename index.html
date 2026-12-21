@@ -110,7 +110,7 @@
         .map-grid {
             position: relative;
             flex: 1;
-            background: radial-gradient(circle, rgba(0,255,204,0.1) 0%, rgba(0,0,0,0.8) 80%);
+            background: radial-gradient(circle, rgba(0,255,204,0.1) 0%, rgba(0,0,0,0.9) 80%);
             border: 1px solid rgba(0,255,204,0.3);
             overflow: hidden;
             display: flex;
@@ -119,10 +119,19 @@
         }
         .radar-sweep {
             position: absolute;
-            width: 150px; height: 150px;
+            width: 160px; height: 160px;
             border: 1px dashed rgba(0,255,204,0.4);
             border-radius: 50%;
-            animation: radarRotate 4s linear infinite;
+            animation: radarRotate 3s linear infinite;
+        }
+        .radar-beam {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 80px; height: 80px;
+            background: conic-gradient(from 0deg, rgba(0,255,204,0.4) 0deg, transparent 60deg);
+            border-radius: 50%;
+            transform-origin: top left;
+            animation: radarRotate 3s linear infinite;
         }
         @keyframes radarRotate {
             from { transform: rotate(0deg); }
@@ -134,6 +143,11 @@
             background: var(--secondary);
             border-radius: 50%;
             box-shadow: 0 0 8px var(--secondary);
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.6); opacity: 1; }
         }
     </style>
 </head>
@@ -150,9 +164,9 @@
             <h3>Горнодобывающая промышленность Юбари <span>[АКТИВНО]</span></h3>
             <div class="content-body">
                 <div class="row"><span>СЕКТОР</span><span>YUBARI-366</span></div>
-                <div class="row"><span>ИМПУЛЬС ИКЕРИТИ</span><span id="yubariExtract">1,420 т/ч</span></div>
-                <div class="row"><span>ТЕРМОЯДЕРНОЕ ЯДРО</span><span style="color:#00ff66;">98.4% STABLE</span></div>
-                <div class="row"><span>СЕЙСМОАКТИВНОСТЬ</span><span>НИЗКАЯ (0.02G)</span></div>
+                <div class="row"><span>ИМПУЛЬС ИКЕРИТИ</span><span id="yubariExtract">1,404 т/ч</span></div>
+                <div class="row"><span>ТЕРМОЯДЕРНОЕ ЯДРО</span><span id="coreStability" style="color:#00ff66;">98.4% STABLE</span></div>
+                <div class="row"><span>СЕЙСМОАКТИВНОСТЬ</span><span id="seismicVal">НИЗКАЯ (0.02G)</span></div>
                 <div class="row"><span>ПЕРСОНАЛ В ШАХТЕ</span><span>14 АВТО-УЗЛОВ</span></div>
             </div>
         </div>
@@ -162,8 +176,8 @@
             <h3>Анализатор аудиоспектра <span>[LIVE]</span></h3>
             <div class="content-body">
                 <div class="row"><span>ЧАСТОТНЫЙ ДИАПАЗОН</span><span>20Hz - 24kHz</span></div>
-                <div class="row"><span>ПИКОВЫЙ УРОВЕНЬ</span><span style="color:#ff0055;">-12.4 dB</span></div>
-                <canvas id="audioCanvas"></canvas>
+                <div class="row"><span>ПИКОВЫЙ УРОВЕНЬ</span><span id="peakDb" style="color:#ff0055;">-12.4 dB</span></div>
+                <canvas id="audioCanvas" width="300" height="100"></canvas>
             </div>
         </div>
 
@@ -172,8 +186,8 @@
             <h3>Спутниковая связь & Орбита <span>[АКТИВНО]</span></h3>
             <div class="content-body">
                 <div class="row"><span>СЕТКА СПУТНИКОВ</span><span>SYNCSAT-V (12/12)</span></div>
-                <div class="row"><span>ШИРОТА / ДОЛГОТА</span><span>55.7512 с.ш., 37.6184 в.д.</span></div>
-                <div class="row"><span>ВЫСОТА ОРБИТЫ</span><span>450.2 КМ</span></div>
+                <div class="row"><span>ШИРОТА / ДОЛГОТА</span><span id="coordsSat">55.7512 с.ш., 37.6184 в.д.</span></div>
+                <div class="row"><span>ВЫСОТА ОРБИТЫ</span><span id="orbitAlt">450.2 КМ</span></div>
                 <div class="row"><span>УРОВЕНЬ СИГНАЛА</span><span style="color:#00ff66;">99.8% (DOAN)</span></div>
             </div>
         </div>
@@ -182,11 +196,13 @@
         <div class="panel">
             <h3>Картография и Секторная Разведка <span>[RADAR]</span></h3>
             <div class="content-body" style="height: 100%;">
-                <div class="row"><span>КООРДИНАТЫ СЕКТОРА</span><span>55.75°N, 37.61°E</span></div>
+                <div class="row"><span>КООРДИНАТЫ СЕКТОРА</span><span id="radarCoords">55.75°N, 37.61°E</span></div>
                 <div class="map-grid">
                     <div class="radar-sweep"></div>
-                    <div class="target-dot" style="top: 40%; left: 60%;"></div>
-                    <div class="target-dot" style="top: 70%; left: 30%;"></div>
+                    <div class="radar-beam"></div>
+                    <div class="target-dot" id="dot1" style="top: 35%; left: 55%;"></div>
+                    <div class="target-dot" id="dot2" style="top: 65%; left: 35%; background: var(--primary); box-shadow: 0 0 8px var(--primary);"></div>
+                    <div class="target-dot" id="dot3" style="top: 25%; left: 75%; background: #0088ff; box-shadow: 0 0 8px #0088ff;"></div>
                 </div>
             </div>
         </div>
@@ -205,12 +221,11 @@
         <!-- Panel 6: Telemetry Logs -->
         <div class="panel">
             <h3>Поток телеметрии <span>[LOG]</span></h3>
-            <div class="content-body" style="font-family: monospace; font-size: 0.75rem; color: #00ffcc; opacity: 0.9; overflow: hidden;">
+            <div class="content-body" id="logBox" style="font-family: monospace; font-size: 0.75rem; color: #00ffcc; opacity: 0.9; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;">
                 <div>[12:52:00] Yubari mining sector 366 synchronized...</div>
                 <div>[12:52:02] Orbit tracking lock acquired: 55.7512N, 37.6184E...</div>
                 <div>[12:52:05] Audio spectrum analyzer active at 48kHz...</div>
                 <div>[12:52:08] Cartography grid updated successfully.</div>
-                <div>[12:52:15] Neural load stable at 43.9%. RGB matrix active.</div>
             </div>
         </div>
     </div>
@@ -222,20 +237,76 @@
             document.getElementById('clock').innerText = now.toTimeString().split(' ')[0];
         }, 1000);
 
-        // Canvas audio visualizer mock
+        // Canvas audio visualizer live animation
         const canvas = document.getElementById('audioCanvas');
         const ctx = canvas.getContext('2d');
         function drawVisualizer() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#00ffcc';
-            const bars = 32;
+            const bars = 36;
             const barWidth = (canvas.width / bars) - 2;
             for(let i=0; i<bars; i++) {
-                const height = Math.random() * (canvas.height - 10) + 5;
+                const height = Math.floor(Math.random() * (canvas.height - 15) + 5);
+                ctx.fillStyle = i % 3 === 0 ? '#ff0055' : (i % 2 === 0 ? '#00ffcc' : '#0088ff');
                 ctx.fillRect(i * (barWidth + 2), canvas.height - height, barWidth, height);
             }
         }
-        setInterval(drawVisualizer, 100);
+        setInterval(drawVisualizer, 80);
+
+        // Dynamic Telemetry Fluctuations & Live Logs
+        const logMessages = [
+            "Quantum core fluctuation detected: nominal 98.4%",
+            "SyncSat-V orbital pass re-calibrated at 450.2 km",
+            "Yubari extraction pulse stable: 1,404 t/h",
+            "Radar sweep completed across sector 55.75N 37.61E",
+            "AI neural load balanced at ",
+            "Seismic monitoring active: 0.02G low tremor verified",
+            "Sub-surface drone swarm 14 telemetry packets received"
+        ];
+
+        const logBox = document.getElementById('logBox');
+        function addLog(msg) {
+            const timeStr = new Date().toTimeString().split(' ')[0];
+            const div = document.createElement('div');
+            div.innerText = `[${timeStr}] ${msg}`;
+            logBox.appendChild(div);
+            if (logBox.children.length > 5) {
+                logBox.removeChild(logBox.children[0]);
+            }
+        }
+
+        setInterval(() => {
+            // Fluctuate Yubari extraction
+            const extractVal = 1400 + Math.floor(Math.random() * 35);
+            document.getElementById('yubariExtract').innerText = extractVal + " т/ч";
+
+            // Fluctuate AI Load
+            const loadVal = (43.0 + Math.random() * 3.5).toFixed(1);
+            document.getElementById('aiLoad').innerText = loadVal + "%";
+
+            // Fluctuate dB
+            const dbVal = (-14.0 + Math.random() * 3.0).toFixed(1);
+            document.getElementById('peakDb').innerText = dbVal + " dB";
+
+            // Fluctuate coordinates slightly
+            const lat = (55.7500 + Math.random() * 0.003).toFixed(4);
+            const lon = (37.6150 + Math.random() * 0.003).toFixed(4);
+            document.getElementById('coordsSat').innerText = `${lat} с.ш., ${lon} в.д.`;
+            document.getElementById('radarCoords').innerText = `${parseFloat(lat).toFixed(2)}°N, ${parseFloat(lon).toFixed(2)}°E`;
+
+            // Move radar target dots slightly
+            const d1 = document.getElementById('dot1');
+            d1.style.top = (30 + Math.random() * 15) + '%';
+            d1.style.left = (50 + Math.random() * 15) + '%';
+
+            const d2 = document.getElementById('dot2');
+            d2.style.top = (60 + Math.random() * 15) + '%';
+            d2.style.left = (30 + Math.random() * 15) + '%';
+        }, 2000);
+
+        setInterval(() => {
+            const randMsg = logMessages[Math.floor(Math.random() * logMessages.length)];
+            addLog(randMsg + (randMsg.includes("neural load") ? (43.0 + Math.random() * 3).toFixed(1) + "%" : ""));
+        }, 4000);
     </script>
 </body>
 </html>

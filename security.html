@@ -2,36 +2,314 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>AETHER // SECURITY LAB</title>
+    <title>AETHER // ADVANCED SECURITY LAB</title>
     <style>
-        body { background: #050508; color: #00ffcc; font-family: monospace; margin: 0; padding: 20px; }
-        h1 { border-bottom: 1px solid #00ffcc; padding-bottom: 10px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
-        .panel { background: rgba(0, 255, 204, 0.05); border: 1px solid #00ffcc; padding: 15px; border-radius: 4px; box-shadow: 0 0 10px rgba(0,255,204,0.1); }
-        .status-ok { color: #00ff66; }
-        .status-warn { color: #ffcc00; }
+        :root {
+            --bg: #030712;
+            --panel-bg: rgba(3, 15, 30, 0.7);
+            --cyan: #00f0ff;
+            --green: #00ff66;
+            --amber: #ffb703;
+            --red: #ff0055;
+            --text: #c8d6e5;
+            --border: rgba(0, 240, 255, 0.3);
+        }
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg);
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--cyan);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0, 240, 255, 0.15);
+        }
+        h1 {
+            margin: 0;
+            color: var(--cyan);
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+        .badge {
+            background: rgba(0, 255, 102, 0.1);
+            border: 1px solid var(--green);
+            color: var(--green);
+            padding: 6px 14px;
+            font-size: 0.9rem;
+            border-radius: 3px;
+            box-shadow: 0 0 10px rgba(0, 255, 102, 0.2);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); }
+            100% { opacity: 0.7; }
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 20px;
+            box-shadow: inset 0 0 15px rgba(0, 240, 255, 0.05), 0 0 15px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        .col-4 { grid-column: span 4; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+        
+        h3 {
+            margin-top: 0;
+            color: var(--cyan);
+            font-size: 1.1rem;
+            border-bottom: 1px dashed var(--border);
+            padding-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 12px 0;
+            font-size: 0.95rem;
+        }
+        .val-ok { color: var(--green); font-weight: bold; }
+        .val-warn { color: var(--amber); font-weight: bold; }
+        .val-alert { color: var(--red); font-weight: bold; }
+        
+        #terminal {
+            background: #010409;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            padding: 15px;
+            height: 220px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            color: #00ffcc;
+            line-height: 1.4;
+            border-radius: 4px;
+        }
+        .log-entry { margin-bottom: 4px; }
+        .log-time { color: #57606a; margin-right: 10px; }
+        
+        canvas {
+            width: 100%;
+            height: 140px;
+            background: #010409;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        button {
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 8px 16px;
+            cursor: pointer;
+            font-family: monospace;
+            font-weight: bold;
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: var(--cyan);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--cyan);
+        }
+        @media(max-width: 900px) {
+            .col-4, .col-8 { grid-column: span 12; }
+        }
     </style>
 </head>
 <body>
-    <h1>AETHER // SECURITY LAB & TELEMETRY</h1>
+
+    <header>
+        <div>
+            <h1>AETHER // ADVANCED SECURITY LAB</h1>
+            <div style="font-size: 0.85rem; color: #57606a; margin-top: 4px;">SECURE CONTAINER: DRIVE H (SECURITY LAB) &bull; MOUNT: BLACKARCH SLIM ISO</div>
+        </div>
+        <div class="badge" id="sys-status">SYSTEM SECURE : 100%</div>
+    </header>
+
     <div class="grid">
-        <div class="panel">
-            <h3>[SYSTEM INTEGRITY]</h3>
-            <p>Status: <span class="status-ok">SECURE</span></p>
-            <p>Drive H: Security Lab Mounted</p>
-            <p>Active ISOs: BlackArch Slim</p>
+        <!-- System Telemetry & Integrity -->
+        <div class="panel col-4">
+            <h3>[ INTEGRITY & MOUNT ]</h3>
+            <div class="metric-row"><span>Drive H: Status</span><span class="val-ok">CONNECTED</span></div>
+            <div class="metric-row"><span>Storage Vol:</span><span>Security Lab (AES)</span></div>
+            <div class="metric-row"><span>Active ISO:</span><span class="val-ok">BlackArch-Slim</span></div>
+            <div class="metric-row"><span>Kernel Sandbox:</span><span class="val-ok">LOCKED</span></div>
+            <div class="metric-row"><span>Root Integrity:</span><span class="val-ok">VERIFIED</span></div>
+            <div class="metric-row"><span>Intrusion Attempts:</span><span class="val-ok">0 BLOCKED</span></div>
         </div>
-        <div class="panel">
-            <h3>[FIREWALL & ENCRYPTION]</h3>
-            <p>AES-256-GCM: <span class="status-ok">ACTIVE</span></p>
-            <p>Packet Inspection: Normal</p>
-            <p>Intruders Detected: 0</p>
+
+        <!-- Network & Threat Radar Canvas -->
+        <div class="panel col-8">
+            <h3>[ LIVE PACKET & THREAT RADAR ]</h3>
+            <canvas id="radarCanvas"></canvas>
+            <div class="btn-group">
+                <button onclick="triggerScan()">RUN FULL DEEP SCAN</button>
+                <button onclick="flushBuffer()">FLUSH PACKET BUFFER</button>
+                <button onclick="toggleShield()" id="shieldBtn">SHIELD: ACTIVE</button>
+            </div>
         </div>
-        <div class="panel">
-            <h3>[VIRTUALIZATION NODES]</h3>
-            <p>Node 1: <span class="status-ok\">ONLINE</span></p>
-            <p>Node 2: <span class="status-ok\">ONLINE</span></p>
+
+        <!-- Cryptographic & Firewall Status -->
+        <div class="panel col-4">
+            <h3>[ FIREWALL & CRYPTO ]</h3>
+            <div class="metric-row"><span>AES-256-GCM Cipher:</span><span class="val-ok">ACTIVE</span></div>
+            <div class="metric-row"><span>Packet Inspection:</span><span class="val-ok">REAL-TIME</span></div>
+            <div class="metric-row"><span>Proxy Routing:</span><span class="val-ok">TOR / OPENVPN</span></div>
+            <div class="metric-row"><span>Memory Encryption:</span><span class="val-ok">ENABLED</span></div>
+            <div class="metric-row"><span>Firewall Drop Rate:</span><span id="drop-rate" class="val-ok">0.00%</span></div>
+        </div>
+
+        <!-- Real-time Terminal Logs -->
+        <div class="panel col-8">
+            <h3>[ KERNEL & AUDIT FEED ]</h3>
+            <div id="terminal"></div>
         </div>
     </div>
+
+    <script>
+        // Terminal log generator
+        const terminal = document.getElementById('terminal');
+        const logs = [
+            "Mounting ISO: BlackArch-Slim from Drive H...",
+            "Verifying SHA-256 checksums for security toolkit...",
+            "Initializing kernel security modules...",
+            "Firewall rules loaded: default policy DROP.",
+            "AES-256-GCM cipher suite initialized successfully.",
+            "Network interface wlan0/eth0 secured in monitor mode.",
+            "Continuous anomaly detection active."
+        ];
+
+        function addLog(text, type='ok') {
+            const time = new Date().toTimeString().split(' ')[0] + '.' + Math.floor(Math.random()*900+100);
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            let color = '#00ffcc';
+            if(type === 'warn') color = '#ffb703';
+            if(type === 'alert') color = '#ff0055';
+            div.innerHTML = `<span class="log-time">[${time}]</span><span style="color:${color};">${text}</span>`;
+            terminal.appendChild(div);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        logs.forEach((l, i) => setTimeout(() => addLog(l), i * 300));
+
+        // Periodic random log generator
+        setInterval(() => {
+            const events = [
+                {t: "Packet inspected: TCP handshake validated from internal subnet.", type: 'ok'},
+                {t: "Port scan detected from 192.168.1.105 - automatically throttled.", type: 'warn'},
+                {t: "Cryptographic integrity check passed on sector 0x7F.", type: 'ok'},
+                {t: "BlackArch tools repository synchronized.", type: 'ok'},
+                {t: "Memory buffer defragmented successfully.", type: 'ok'}
+            ];
+            const ev = events[Math.floor(Math.random() * events.length)];
+            addLog(ev.t, ev.type);
+        }, 4000);
+
+        // Canvas Radar & Packet Flow
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth - 40;
+            canvas.height = 140;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let packets = [];
+        for(let i=0; i<30; i++) {
+            packets.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                speed: Math.random() * 2 + 1,
+                size: Math.random() * 3 + 1
+            });
+        }
+
+        let angle = 0;
+        function draw() {
+            ctx.fillStyle = 'rgba(1, 4, 9, 0.25)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw radar sweep line
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(angle);
+            ctx.strokeStyle = 'rgba(0, 240, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(canvas.width, 0);
+            ctx.stroke();
+            ctx.restore();
+            angle += 0.02;
+
+            // Draw packets
+            ctx.fillStyle = '#00ffcc';
+            packets.forEach(p => {
+                p.x += p.speed;
+                if(p.x > canvas.width) p.x = 0;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        let shieldActive = true;
+        function toggleShield() {
+            shieldActive = !shieldActive;
+            const btn = document.getElementById('shieldBtn');
+            const status = document.getElementById('sys-status');
+            if(shieldActive) {
+                btn.textContent = "SHIELD: ACTIVE";
+                btn.style.borderColor = "var(--cyan)";
+                status.textContent = "SYSTEM SECURE : 100%";
+                status.style.color = "var(--green)";
+                addLog("Security shield re-engaged.", "ok");
+            } else {
+                btn.textContent = "SHIELD: BYPASSED";
+                btn.style.borderColor = "var(--red)";
+                status.textContent = "WARNING : SHIELD DOWN";
+                status.style.color = "var(--red)";
+                addLog("WARNING: Security shield bypassed by operator!", "alert");
+            }
+        }
+
+        function triggerScan() {
+            addLog("Initiating deep vulnerability audit across all mounted volumes...", "warn");
+            setTimeout(() => addLog("Audit complete: 0 vulnerabilities found. System integrity pristine.", "ok"), 1500);
+        }
+
+        function flushBuffer() {
+            addLog("Flushing network packet buffer and resetting socket states...", "ok");
+            packets.forEach(p => p.x = Math.random() * canvas.width);
+        }
+    </script>
 </body>
 </html>
